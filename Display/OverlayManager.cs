@@ -73,6 +73,22 @@ public sealed class OverlayManager
         Sync();
     }
 
+    /// <summary>Replaces what a display shows outright — unlike <see cref="Apply"/>, dim can follow blackout.</summary>
+    public void Set(string devicePath, OverlayAction action)
+    {
+        if (action == OverlayAction.None)
+            _wanted.Remove(devicePath);
+        else
+            _wanted[devicePath] = action;
+        Sync();
+    }
+
+    /// <summary>What a display is meant to be covered with (whether or not the switch has lifted it).</summary>
+    public OverlayAction WantedOn(string devicePath) => _wanted.GetValueOrDefault(devicePath);
+
+    /// <summary>Every display's wanted overlay, for <see cref="Reset"/> to rebuild from.</summary>
+    public List<KeyValuePair<string, OverlayAction>> WantedSnapshot() => _wanted.ToList();
+
     public void CloseAll()
     {
         _wanted.Clear();

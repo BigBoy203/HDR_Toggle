@@ -330,6 +330,16 @@ internal class HotkeyBox : Button
 
     public event EventHandler? ValueChanged;
 
+    /// <summary>
+    /// Most keys a combo may take, modifiers included; 0 means no limit. A combo over the
+    /// limit is refused and <see cref="Refused"/> says why, while capture carries on.
+    /// </summary>
+    [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public int MaxKeys { get; set; }
+
+    /// <summary>Raised with a reason when a pressed combo isn't accepted.</summary>
+    public event EventHandler<string>? Refused;
+
     /// <summary>The owner must release the live hotkey while this is open, or it eats its own replacement.</summary>
     public event EventHandler? CaptureStarted;
 
@@ -408,9 +418,19 @@ internal class HotkeyBox : Button
 
         var modifiers = keyData & (Keys.Control | Keys.Alt | Keys.Shift);
         if (modifiers == Keys.None)
+        {
+            Refused?.Invoke(this, "Hold Ctrl, Alt or Shift with the key — a bare key would stop working in every other app.");
             return true;
+        }
 
-        Value = modifiers | key;
+        var combo = modifiers | key;
+        if (MaxKeys > 0 && HotkeyManager.KeyCount(combo) > MaxKeys)
+        {
+            Refused?.Invoke(this, $"{HotkeyManager.Describe(combo)} is {HotkeyManager.KeyCount(combo)} keys — use up to {MaxKeys}.");
+            return true;
+        }
+
+        Value = combo;
         StopCapture();
         return true;
     }

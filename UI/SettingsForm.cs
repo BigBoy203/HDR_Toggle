@@ -16,6 +16,9 @@ public sealed class SettingsForm : Form
     private readonly HotkeyManager _hotkeys;
     private readonly HotkeyBox _hotkeyBox;
     private readonly Label _hotkeyNote;
+
+    /// <summary>Why the last captured peek combo was turned down, shown once by <see cref="UpdateHotkeyNote"/>.</summary>
+    private string? _peekClash;
     private readonly ToolTip _tips = new();
     private readonly Func<bool> _gameActive;
     private readonly Button _updateButton;
@@ -176,9 +179,17 @@ public sealed class SettingsForm : Form
             + "Esc cancels, Backspace clears. A modifier (Ctrl/Alt/Shift) is required.");
         // The live hotkey has to stand down while the field is capturing, or it
         // intercepts the very keys the user is trying to assign.
-        _hotkeyBox.CaptureStarted += (_, _) => _hotkeys.Suspend();
+        // The user's own hotkeys stand down too, so their combos are captured, not fired.
+        _hotkeyBox.CaptureStarted += (_, _) => _hotkeys.SuspendAll();
         _hotkeyBox.ValueChanged += (_, _) =>
         {
+            if (_hotkeyBox.Value != Keys.None && _config.Hotkeys.Any(b => b.Keys == _hotkeyBox.Value))
+            {
+                // One combo can only do one thing; the custom hotkey keeps it.
+                _peekClash = $"{HotkeyManager.Describe(_hotkeyBox.Value)} is already one of your hotkeys (+ Add game ▸ Hotkeys) — pick another.";
+                _hotkeyBox.Value = _config.PeekHotkey;
+                return;
+            }
             _config.PeekHotkey = _hotkeyBox.Value;
             _save();
         };
@@ -447,12 +458,19 @@ public sealed class SettingsForm : Form
     private void ApplyHotkey()
     {
         _hotkeys.Register(_config.PeekHotkey);
+        _hotkeys.RegisterBindings(_config.Hotkeys);
         UpdateHotkeyNote();
     }
 
     private void UpdateHotkeyNote()
     {
-        if (_config.PeekHotkey == Keys.None)
+        if (_peekClash is { } clash)
+        {
+            _peekClash = null;
+            _hotkeyNote.Text = clash;
+            _hotkeyNote.ForeColor = Theme.Accent;
+        }
+        else if (_config.PeekHotkey == Keys.None)
         {
             _hotkeyNote.Text = "No hotkey — the switch in the window and tray still works.";
             _hotkeyNote.ForeColor = Theme.TextDim;

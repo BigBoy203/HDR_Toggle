@@ -20,6 +20,7 @@ public sealed class TrayApplicationContext : ApplicationContext
     /// <summary>Open "Ready to black out the screens?" prompts, by game process name.</summary>
     private readonly Dictionary<string, BlackoutPrompt> _blackoutPrompts = new(StringComparer.OrdinalIgnoreCase);
     private readonly HotkeyManager _hotkeys;
+    private readonly HotkeyActions _hotkeyActions = new();
     private readonly EventWaitHandle _showEvent;
     private readonly RegisteredWaitHandle _showWait;
 
@@ -62,11 +63,14 @@ public sealed class TrayApplicationContext : ApplicationContext
         _hotkeys = new HotkeyManager();
         _hotkeys.Pressed += _engine.ToggleOverlays;
         _hotkeys.Register(_config.PeekHotkey);
+        _hotkeys.BindingPressed += _hotkeyActions.Run;
+        _hotkeys.RegisterBindings(_config.Hotkeys);
 
         _form = new MainForm(_config, Save, _engine, _hotkeys);
         _ = _form.Handle; // force handle creation so BeginInvoke works before first Show
 
         _form.RefreshRequested += RefreshAll;
+        _hotkeyActions.Reported += _form.ShowStatus;
         _form.RestartForUpdateRequested += RestartForUpdate;
         _flyout = new TrayFlyout(_config, _engine, _form, ShowMainForm, RefreshAll);
         _ = _flyout.Handle;
@@ -351,6 +355,8 @@ public sealed class TrayApplicationContext : ApplicationContext
             _watcher.Poll();
             _engine.Refresh();
             _hotkeys.Register(_config.PeekHotkey);
+            _hotkeys.RegisterBindings(_config.Hotkeys);
+            _hotkeyActions.Refresh();
             _form.ReloadDisplays();
         }
         catch (Exception ex)
@@ -394,6 +400,7 @@ public sealed class TrayApplicationContext : ApplicationContext
         _blackoutPrompts.Clear();
         _flyout.Dispose();
         _hotkeys.Dispose();
+        _hotkeyActions.CloseAll();
         _watcher.Dispose();
         _exiting.Cancel();
         _updateTimer.Dispose();

@@ -166,7 +166,8 @@ public sealed class MainForm : Form
 
         var addBtn = new Button { Dock = DockStyle.Top, Height = S(42), Text = "+  Add game", Font = Theme.Header };
         ControlStyling.StyleButton(addBtn, Theme.Accent, Color.FromArgb(30, 22, 8), Theme.AccentHover);
-        addBtn.Click += (_, _) => AddProfile();
+        _tips.SetToolTip(addBtn, "Add a game from the apps that are open, or pick its .exe — and set up hotkeys");
+        addBtn.Click += (_, _) => ShowAddMenu(addBtn);
 
         var addBtnSpacer = new Panel { Dock = DockStyle.Top, Height = S(16), BackColor = Theme.Sidebar };
         var gamesLabel = new Label { Dock = DockStyle.Top, Height = S(38), Text = "Games", Font = Theme.Section, ForeColor = Theme.Text, BackColor = Theme.Sidebar };
@@ -443,7 +444,8 @@ public sealed class MainForm : Form
         var emptyLabel = new Label
         {
             Dock = DockStyle.Fill,
-            Text = "Your library is empty.\n\nClick \"+  Add game\" and pick the game's .exe.\n"
+            Text = "Your library is empty.\n\nStart the game, click \"+  Add game\" and pick it from the open apps\n"
+                + "(or \"Choose more…\" to find its .exe).\n"
                 + "Each game gets a Play button, per-display HDR rules and an FPS cap.",
             TextAlign = ContentAlignment.MiddleCenter,
             ForeColor = Theme.TextDim,
@@ -784,7 +786,7 @@ public sealed class MainForm : Form
     /// Adds a game straight from a running process — the tray flyout's quick add. Selects
     /// it, and returns the existing profile instead if that .exe is already in the library.
     /// </summary>
-    internal GameProfile AddGame(string exePath, string name)
+    internal GameProfile AddGame(string exePath, string name, string source = "the tray")
     {
         var existing = _config.Profiles.FirstOrDefault(p =>
             string.Equals(p.ExePath, exePath, StringComparison.OrdinalIgnoreCase));
@@ -797,14 +799,98 @@ public sealed class MainForm : Form
         var profile = new GameProfile { Name = name, ExePath = exePath };
         _config.Profiles.Add(profile);
         _save();
-        Logger.Log($"Quick-added {name} ({exePath}) from the tray.");
+        Logger.Log($"Added {name} ({exePath}) from {source}.");
         RefreshProfileList(profile);
         _engine.NotifyProfilesChanged();
         _statusLabel.Text = $"Added {name}";
         return profile;
     }
 
-    private void AddProfile()
+    /// <summary>
+    /// The "+ Add game" dropdown: every app that has a window open (minus the library's own
+    /// games), "Choose more…" for the file picker, and the hotkey editor.
+    /// </summary>
+    private void ShowAddMenu(Control anchor)
+    {
+        var known = _config.Profiles.Select(p => p.ProcessName).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        List<OpenApp> apps;
+        try
+        {
+            apps = OpenApps.List(known);
+        }
+        catch (Exception ex)
+        {
+            Logger.Log($"Could not list open apps: {ex.Message}");
+            apps = new();
+        }
+
+        var menu = new ContextMenuStrip
+        {
+            Renderer = new ToolStripProfessionalRenderer(new DarkMenuColors()),
+            BackColor = Theme.Field,
+            ForeColor = Theme.Text,
+            Font = Theme.Base,
+            ImageScalingSize = new Size(S(20), S(20)),
+            ShowItemToolTips = true,
+            MinimumSize = new Size(anchor.Width, 0),
+        };
+        var icons = new List<Image>();
+
+        menu.Items.Add(new ToolStripLabel("Running apps")
+        {
+            ForeColor = Theme.TextDim,
+            Font = Theme.Small,
+        });
+
+        if (apps.Count == 0)
+        {
+            menu.Items.Add(new ToolStripMenuItem("No other apps are open")
+            {
+                Enabled = false,
+                ForeColor = Theme.TextDim,
+            });
+        }
+
+        foreach (var app in apps)
+        {
+            var icon = GameIcons.Load(app.ExePath, S(20));
+            icons.Add(icon);
+            var target = app;
+            menu.Items.Add(new ToolStripMenuItem(app.Name, icon, (_, _) =>
+            {
+                // Deferred until the menu has finished closing; the add rebuilds the list.
+                BeginInvoke(() => AddGame(target.ExePath, target.Name, "the open apps"));
+            })
+            {
+                ForeColor = Theme.Text,
+                ToolTipText = $"{app.WindowTitle}\n{app.ExePath}",
+            });
+        }
+
+        menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add(new ToolStripMenuItem("Choose more…", null, (_, _) => BeginInvoke(AddFromFile))
+        {
+            ForeColor = Theme.Text,
+            ToolTipText = "Pick the game's .exe from your files",
+        });
+        menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add(new ToolStripMenuItem("Hotkeys…", null, (_, _) => BeginInvoke(ShowHotkeys))
+        {
+            ForeColor = Theme.Text,
+            ShortcutKeyDisplayString = _config.Hotkeys.Count > 0 ? $"{_config.Hotkeys.Count} set" : null,
+            ToolTipText = "Keys that switch HDR or black out a display, from anywhere",
+        });
+
+        menu.Closed += (_, _) => BeginInvoke(() =>
+        {
+            menu.Dispose();
+            foreach (var icon in icons)
+                icon.Dispose();
+        });
+        menu.Show(anchor, new Point(0, anchor.Height));
+    }
+
+    private void AddFromFile()
     {
         using var dialog = new OpenFileDialog
         {
@@ -814,16 +900,19 @@ public sealed class MainForm : Form
         if (dialog.ShowDialog(this) != DialogResult.OK)
             return;
 
-        var profile = new GameProfile
-        {
-            Name = Path.GetFileNameWithoutExtension(dialog.FileName),
-            ExePath = dialog.FileName,
-        };
-        _config.Profiles.Add(profile);
-        _save();
-        RefreshProfileList(profile);
-        _engine.NotifyProfilesChanged();
+        AddGame(dialog.FileName, Path.GetFileNameWithoutExtension(dialog.FileName), "a file");
     }
+
+    /// <summary>The user's own HDR / black-out hotkeys.</summary>
+    internal void ShowHotkeys()
+    {
+        using var form = new HotkeysForm(_config, _save, _hotkeys);
+        form.ShowDialog(this);
+        UpdateStatus();
+    }
+
+    /// <summary>Puts a line in the status bar — what a hotkey just did, for one.</summary>
+    internal void ShowStatus(string message) => _statusLabel.Text = message;
 
     private void RemoveProfile()
     {

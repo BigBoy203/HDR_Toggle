@@ -5,7 +5,7 @@
   },
   "projects": {
     "/home/user/HDR_Toggle/HdrToggle.csproj": {
-      "version": "1.7.1",
+      "version": "1.8.0",
       "restore": {
         "projectUniqueName": "/home/user/HDR_Toggle/HdrToggle.csproj",
         "projectName": "HdrToggle",
@@ -48,7 +48,7 @@
             "Microsoft.NET.ILLink.Tasks": {
               "suppressParent": "All",
               "target": "Package",
-              "version": "[10.0.14, )",
+              "version": "[10.0.16, )",
               "autoReferenced": true
             }
           },
@@ -66,11 +66,11 @@
           "downloadDependencies": [
             {
               "name": "Microsoft.NETCore.App.Host.win-x64",
-              "version": "[10.0.14, 10.0.14]"
+              "version": "[10.0.16, 10.0.16]"
             },
             {
               "name": "Microsoft.WindowsDesktop.App.Ref",
-              "version": "[10.0.14, 10.0.14]"
+              "version": "[10.0.16, 10.0.16]"
             }
           ],
           "frameworkReferences": {
@@ -81,7 +81,7 @@
               "privateAssets": "none"
             }
           },
-          "runtimeIdentifierGraphPath": "/usr/lib/dotnet/sdk/10.0.114/PortableRuntimeIdentifierGraph.json",
+          "runtimeIdentifierGraphPath": "/usr/lib/dotnet/sdk/10.0.116/PortableRuntimeIdentifierGraph.json",
           "packagesToPrune": {
             "Microsoft.CSharp": "(,4.7.32767]",
             "Microsoft.VisualBasic": "(,10.4.32767]",

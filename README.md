@@ -4,7 +4,10 @@ A small Windows tray app that automatically switches HDR on or off per display �
 
 ## How it works
 
-1. **Add a game** — point the app at the game's `.exe`. It joins the library on the left, with its icon, and gets a page of its own: a **Play** button, the switches for that profile, and a card per display.
+1. **Add a game** — click **+ Add game**: a dropdown lists the apps that are open right now
+   (anything with a window, minus Windows' own shell and the games already in the library),
+   each with its icon. Start the game, click it in the list, done. **Choose more…** at the
+   bottom opens the file picker for a game that isn't running. It joins the library on the left, with its icon, and gets a page of its own: a **Play** button, the switches for that profile, and a card per display.
    - Play starts the game's `.exe`. If that isn't the right thing to start — a launcher, a mod loader, a shortcut — the **▾** beside it sets what Play launches, and can open the game's folder. The profile still *watches* the `.exe`, so the rules fire on the game however it was started.
    - While the game is up, Play reads **RUNNING** and the library row says so.
 2. **Set rules per display** — each connected monitor gets a card; choose what happens when the game launches (*Turn HDR on / Turn HDR off / No change*) and when it exits (*Restore previous* — the default, *Turn HDR on / off*, or *No change*).
@@ -89,6 +92,36 @@ display mode change and no black-screen flicker mid-film.
 - If you answered **No** to the blackout question, the next press puts the blackout up
   instead of peeking (there's nothing up to peek past); presses after that peek as usual.
 
+## Hotkeys for HDR and black out
+
+**+ Add game ▸ Hotkeys…** sets up system-wide hotkeys of your own, separate from any game:
+
+| Action | What a press does |
+| --- | --- |
+| Toggle HDR | HDR on if it's off, off if it's on |
+| Turn HDR on / Turn HDR off | Always that state |
+| Toggle black out | Covers the display in black; the next press takes it off |
+| Toggle dim | The same, with the dimming overlay |
+
+Each hotkey acts on one display or on **All displays**. Over several displays a toggle
+moves them together — if any of them has HDR on (or is blacked out), the press turns them
+all off — so one press always leaves them matching.
+
+- Up to **3 keys**: one or two of Ctrl, Alt and Shift, plus any other key
+  (e.g. **Ctrl+Alt+H**, **Shift+F9**). Click the *Keys* box and press the combo; Esc
+  cancels, Backspace clears. A bare key isn't allowed — it would stop working in every
+  other app.
+- A combo already used by the peek hotkey, by another of your hotkeys, or by another app
+  is refused with a note saying which.
+- They work from inside a fullscreen game, whether or not a profiled game is running, and
+  while automation is paused. Each press says what it did in the status bar and `log.txt`.
+- Hotkey black-outs are manual: the peek switch and a game exiting leave them alone; press
+  the hotkey again to lift them. **Refresh** rebuilds them at each monitor's current spot.
+- HDR switched by a hotkey while a profiled game runs is still put back by that game's
+  exit rules (*Restore previous* goes back to how things were when the game started).
+- Hotkeys are saved in `config.json` and listed in the same window, with **Remove** beside
+  each. A hotkey for a display that's unplugged says so and does nothing until it's back.
+
 ## Refresh
 
 If a black-out or dim overlay isn't showing — it never came up, it's on the wrong spot
@@ -101,7 +134,7 @@ menu, and in the top corner of the tray mini window. It:
   they are now* — so an overlay rule you changed while the game was running takes effect;
 - places them using each monitor's current position, read fresh from the driver;
 - re-arms the overlays if a peek was left on, re-applies the FPS cap, and re-registers the
-  peek hotkey.
+  peek hotkey and your own hotkeys (and rebuilds any hotkey black-outs).
 
 HDR isn't touched (switching it mid-game is a display mode change and a flicker), and a
 blackout you answered **No** to stays off (press the peek hotkey to put it up). The status line

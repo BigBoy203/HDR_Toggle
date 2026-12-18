@@ -12,11 +12,11 @@ using System.Reflection;
 
 [assembly: System.Reflection.AssemblyCompanyAttribute("HdrToggle")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Release")]
-[assembly: System.Reflection.AssemblyFileVersionAttribute("1.7.1.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.7.1+ede9e505aede0e812024c9ff7a1f908568ebe49f")]
+[assembly: System.Reflection.AssemblyFileVersionAttribute("1.8.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.8.0+e1441148c0c3f305e87b7a8beb2531b8f5994778")]
 [assembly: System.Reflection.AssemblyProductAttribute("HdrToggle")]
 [assembly: System.Reflection.AssemblyTitleAttribute("HdrToggle")]
-[assembly: System.Reflection.AssemblyVersionAttribute("1.7.1.0")]
+[assembly: System.Reflection.AssemblyVersionAttribute("1.8.0.0")]
 [assembly: System.Runtime.Versioning.TargetPlatformAttribute("Windows7.0")]
 [assembly: System.Runtime.Versioning.SupportedOSPlatformAttribute("Windows7.0")]
 

@@ -25,6 +25,43 @@ public enum OverlayAction
     Dim,
 }
 
+/// <summary>What a user-defined hotkey does to its display(s).</summary>
+public enum HotkeyAction
+{
+    ToggleHdr,
+    HdrOn,
+    HdrOff,
+    ToggleBlackout,
+    ToggleDim,
+}
+
+/// <summary>
+/// A system-wide hotkey that switches HDR on a display or covers it, any time — not tied
+/// to a game. Up to three keys: one or two of Ctrl / Alt / Shift plus one other key.
+/// </summary>
+public class HotkeyBinding
+{
+    /// <summary>The combo. Stored as a raw int for the same reason as <see cref="AppConfig.PeekHotkey"/>.</summary>
+    [JsonIgnore]
+    public Keys Keys { get; set; }
+
+    [JsonPropertyName("Keys")]
+    public int KeysValue
+    {
+        get => (int)Keys;
+        set => Keys = (Keys)value;
+    }
+
+    public HotkeyAction Action { get; set; }
+
+    /// <summary>Device path of the display it acts on; null means every display.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? DisplayPath { get; set; }
+
+    /// <summary>The display's name when the hotkey was made, for when it isn't connected.</summary>
+    public string DisplayName { get; set; } = "";
+}
+
 public class GameProfile
 {
     public string Name { get; set; } = "";
@@ -106,6 +143,9 @@ public class AppConfig
         get => (int)PeekHotkey;
         set => PeekHotkey = (Keys)value;
     }
+
+    /// <summary>User-defined hotkeys that switch HDR or black out / dim a display.</summary>
+    public List<HotkeyBinding> Hotkeys { get; set; } = new();
 
     /// <summary>
     /// Ask "Ready to black out the screens?" when a game whose profile blacks out a display
